@@ -5,6 +5,8 @@ import { ClinicalCorrectionRepository, CorrectableTable } from '@/src/domain/rep
 import { ApplyClinicalCorrectionUseCase } from '@/src/application/use-cases/clinical-correction/apply-clinical-correction.use-case';
 import { SupabaseClinicalCorrectionRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-correction.repository';
 import { ApiError, NotFoundError } from '@/src/infrastructure/http/api-error';
+import { notifyOwner } from '@/src/infrastructure/clinical/pet-health-http';
+import { CORRECTION_EVENTS } from '@/src/infrastructure/pubsub/correction-events';
 
 // Manejadores comunes de correcciones (POST crea una versión, GET lista las versiones).
 // El body solo aporta el motivo y los campos de la lista `fields`. El autor sale del token.
@@ -60,7 +62,29 @@ export function postCorrection(
       employeeId: authorship.employeeId,
     });
 
-    return NextResponse.json({ ...result, recordId: id }, { status: 201 });
+    // Cualquier corrección (dueño o clínica) notifica al dueño de la mascota. Los fallos no rompen la respuesta.
+    const event = CORRECTION_EVENTS[config.table];
+    await notifyOwner(petId, authorship, (target, publisher) =>
+      publisher.publishClinicalCorrection({
+        topic: event.topic,
+        eventType: event.eventType,
+        source: authorship.source,
+        petId,
+        userId: target.userId,
+        recipient: target.recipient,
+        veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
+        veterinaryName: target.veterinaryName,
+        recordId: id,
+        table: config.table,
+        version: result.version,
+        reason: String(body.reason),
+        changedFields: Object.keys(values),
+      })
+    );
+
+    return NextResponse.json({ ...result, recordId: id, reason: String(body.reason), values }, { status: 201 });
   };
 }
 

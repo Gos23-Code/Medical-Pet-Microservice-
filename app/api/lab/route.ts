@@ -9,7 +9,7 @@ import { CreateLabTestDto } from '@/src/application/dtos/lab-test.dto';
 import { createLabTestPublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { petIdOfVisit } from '@/src/infrastructure/database/pet-lookup';
 import { loadExtras, saveExtras } from '@/src/infrastructure/database/clinical-extras';
@@ -108,7 +108,7 @@ export const POST = withAuth(async (req: NextRequest, _context, actor) => {
     veterinaryId: authorship.veterinaryId,
   });
 
-  const target = await resolveEventTarget(petId, authorship);
+  const target = await resolveEventTarget(petId, actorOf(authorship));
   if (target) {
     try {
       await labTestPublisher.publishLabTestCreated({
@@ -117,6 +117,8 @@ export const POST = withAuth(async (req: NextRequest, _context, actor) => {
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         testType: body.name,
         results: body.result ? { result: body.result } : {},

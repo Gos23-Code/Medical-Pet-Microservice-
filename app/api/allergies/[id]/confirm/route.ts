@@ -6,6 +6,7 @@ import { ConfirmAllergyUseCase } from '@/src/application/use-cases/pet-health/co
 import { NotFoundError } from '@/src/infrastructure/http/api-error';
 import {
   auditRepository,
+  notifyOwner,
   correctionRepository,
   petHealthRepository,
   toWriter,
@@ -26,5 +27,31 @@ export const POST = withAuth(async (request: NextRequest, context: { params: Pro
   const useCase = new ConfirmAllergyUseCase(petHealthRepository(), correctionRepository(), auditRepository());
   const result = await useCase.execute(id, toWriter(authorship), typeof body.reason === 'string' ? body.reason : undefined);
 
-  return NextResponse.json({ ...result, allergyId: id }, { status: 201 });
+  await notifyOwner(petId, authorship, (target, publisher) =>
+    publisher.publishAllergyConfirmed({
+      allergyId: id,
+      petId,
+      userId: target.userId,
+      recipient: target.recipient,
+      veterinaryId: target.veterinaryId,
+      actorType: target.actorType,
+      actorId: target.actorId,
+      veterinaryName: target.veterinaryName,
+      allergen: result.allergen,
+      severity: result.severity,
+      confirmedAt: new Date().toISOString(),
+    })
+  );
+
+  return NextResponse.json(
+    {
+      allergyId: id,
+      status: 'CONFIRMED',
+      allergen: result.allergen,
+      severity: result.severity,
+      version: result.version,
+      confirmedBy: { userId: authorship.userId, veterinaryId: authorship.veterinaryId },
+    },
+    { status: 201 }
+  );
 });

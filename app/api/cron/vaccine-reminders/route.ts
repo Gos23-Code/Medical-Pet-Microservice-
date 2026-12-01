@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'petId es requerido' }, { status: 400 });
     }
 
-    const target = await resolveEventTarget(petId, { veterinaryId: null });
+    const target = await resolveEventTarget(petId, { veterinaryId: null, actorType: 'SYSTEM', actorId: null });
     if (!target?.userId) {
       // El caso de uso de recordatorios se arma con userId; sin cuenta no hay a quién avisar aquí
       throw new ConflictError('OWNER_WITHOUT_ACCOUNT', 'La mascota no tiene un dueño con cuenta para recordatorios');

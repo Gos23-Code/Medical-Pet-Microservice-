@@ -21,6 +21,8 @@ export class VisitsPublisher {
     veterinaryId?: string | null;
 
     veterinaryName?: string | null;
+    actorType?: 'USER' | 'VETERINARY' | 'SYSTEM';
+    actorId?: string | null;
     scheduledDate: string;
     reason: string;
     veterinarian: string;
@@ -68,6 +70,8 @@ export class VisitsPublisher {
     veterinaryId?: string | null;
 
     veterinaryName?: string | null;
+    actorType?: 'USER' | 'VETERINARY' | 'SYSTEM';
+    actorId?: string | null;
     scheduledDate: string;
     reason: string;
     veterinarian: string;
@@ -116,6 +120,8 @@ export class VisitsPublisher {
     veterinaryId?: string | null;
 
     veterinaryName?: string | null;
+    actorType?: 'USER' | 'VETERINARY' | 'SYSTEM';
+    actorId?: string | null;
     scheduledDate: string;
     reason: string;
     veterinarian: string;
@@ -163,6 +169,8 @@ export class VisitsPublisher {
     veterinaryId?: string | null;
 
     veterinaryName?: string | null;
+    actorType?: 'USER' | 'VETERINARY' | 'SYSTEM';
+    actorId?: string | null;
     diagnosis: string;
     prescriptions: string[];
     notes: string;

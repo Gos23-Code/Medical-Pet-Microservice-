@@ -39,6 +39,8 @@ describe('resolveEventTarget', () => {
       recipient: null,
       veterinaryId: 'vet-1',
       veterinaryName: 'Clínica Patitas',
+      actorType: 'VETERINARY',
+      actorId: 'vet-1',
     });
   });
 

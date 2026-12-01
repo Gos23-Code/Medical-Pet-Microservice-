@@ -16,7 +16,11 @@ export class ConfirmAllergyUseCase {
     private readonly audit: PetHealthAuditPort
   ) {}
 
-  async execute(allergyId: string, writer: PetHealthWriter, reason?: string): Promise<{ version: number }> {
+  async execute(
+    allergyId: string,
+    writer: PetHealthWriter,
+    reason?: string
+  ): Promise<{ version: number; allergen: string; severity: string }> {
     const row = await this.repository.findAllergyById(allergyId);
     if (!row) {
       throw new NotFoundError('ALLERGY_NOT_FOUND', 'La alergia no existe');
@@ -50,6 +54,6 @@ export class ConfirmAllergyUseCase {
       changes: { status: { from: currentStatus, to: 'CONFIRMED' } },
     });
 
-    return { version };
+    return { version, allergen: row.allergen, severity: row.severity };
   }
 }

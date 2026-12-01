@@ -42,6 +42,8 @@ export class AddVaccineUseCase {
         userId: userId,  // ✅ USAR userId del DTO
         recipient: dto.recipient ?? null,
         veterinaryId: dto.veterinaryId ?? null,
+        actorType: dto.veterinaryId ? 'VETERINARY' as const : 'USER' as const,
+        actorId: dto.veterinaryId ?? userId,
         veterinaryName: dto.veterinaryName ?? null,
         name: vaccine.nameValue,
         batch: vaccine.lotNumber || 'N/A',

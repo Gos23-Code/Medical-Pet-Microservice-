@@ -7,7 +7,7 @@ import { createTreatmentsPublisher } from '@/src/infrastructure/pubsub/pubsub.fa
 import { SupabaseTreatmentRepository } from '@/src/infrastructure/database/repositories/supabase-treatment.repository';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { loadExtras, saveExtras } from '@/src/infrastructure/database/clinical-extras';
 import { parseFields, toResponse } from '@/src/application/clinical/field-spec';
 import { parseClinicExtras } from '@/src/application/clinical/clinic-only';
@@ -70,7 +70,7 @@ export const POST = withAuth(async (request: NextRequest, context: { params: Pro
     veterinaryId: authorship.veterinaryId,
   });
 
-  const target = await resolveEventTarget(petId, authorship);
+  const target = await resolveEventTarget(petId, actorOf(authorship));
   if (target) {
     try {
       await treatmentsPublisher.publishMedicationAdded({
@@ -80,6 +80,8 @@ export const POST = withAuth(async (request: NextRequest, context: { params: Pro
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         medicationId: medication.id,
         name: body.name,

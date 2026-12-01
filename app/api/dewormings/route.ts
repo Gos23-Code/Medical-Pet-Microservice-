@@ -6,6 +6,7 @@ import { RecordDewormingUseCase } from '@/src/application/use-cases/pet-health/r
 import { todayInTimeZone } from '@/src/shared/business-date';
 import {
   auditRepository,
+  notifyOwner,
   petHealthRepository,
   readJsonBody,
   requireQueryParam,
@@ -33,6 +34,22 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
   const authorship = await authorizePet(actor, petId, 'NURSING_WRITE');
   const useCase = new RecordDewormingUseCase(petHealthRepository(), auditRepository());
   const result = await useCase.execute(petId, toWriter(authorship), body, todayInTimeZone());
+  await notifyOwner(petId, authorship, (target, publisher) =>
+    publisher.publishDewormingApplied({
+        source: authorship.source,
+      dewormingId: result.id,
+      petId,
+      userId: target.userId,
+      recipient: target.recipient,
+      veterinaryId: target.veterinaryId,
+      actorType: target.actorType,
+      actorId: target.actorId,
+      veterinaryName: target.veterinaryName,
+      kind: String(body.kind),
+      product: String(body.product),
+      applicationDate: String(body.applicationDate),
+    })
+  );
 
   return NextResponse.json(result, { status: 201 });
 });

@@ -6,6 +6,9 @@ export const PUBSUB_TOPICS = {
   VACCINE: 'medical-pet-vaccine',
   VISITS: 'medical-pet-visits',
   WEIGHT_RECORD: 'medical-pet-weight-record',
+  PET_ALLERGIES: 'medical-pet-allergies',
+  PET_CLINICAL_PROFILE: 'medical-pet-clinical-profile',
+  PET_DEWORMINGS: 'medical-pet-dewormings',
 } as const;
 
 // ✅ Usando el naming de notificaciones
@@ -17,6 +20,9 @@ export const PUBSUB_SUBSCRIPTIONS = {
   VACCINE: 'sub-notificaciones-vaccine',
   VISITS: 'sub-notificaciones-visits',
   WEIGHT_RECORD: 'sub-notificaciones-weight',
+  PET_ALLERGIES: 'sub-notificaciones-allergies',
+  PET_CLINICAL_PROFILE: 'sub-notificaciones-clinical-profile',
+  PET_DEWORMINGS: 'sub-notificaciones-dewormings',
 } as const;
 
 export type PubSubTopic = typeof PUBSUB_TOPICS[keyof typeof PUBSUB_TOPICS];
@@ -53,4 +59,7 @@ export const TOPIC_TO_EVENTS: Record<PubSubTopic, string[]> = {
     'WEIGHT_RECORDED',
     'WEIGHT_ALERT',
   ],
+  [PUBSUB_TOPICS.PET_ALLERGIES]: ['ALLERGY_ADDED_BY_CLINIC', 'ALLERGY_CONFIRMED'],
+  [PUBSUB_TOPICS.PET_CLINICAL_PROFILE]: ['NEUTERING_CONFIRMED'],
+  [PUBSUB_TOPICS.PET_DEWORMINGS]: ['DEWORMING_APPLIED_BY_CLINIC'],
 };

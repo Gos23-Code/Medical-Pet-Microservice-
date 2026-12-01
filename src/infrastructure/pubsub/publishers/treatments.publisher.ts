@@ -128,6 +128,8 @@ export class TreatmentsPublisher {
     veterinaryId?: string | null;
 
     veterinaryName?: string | null;
+    actorType?: 'USER' | 'VETERINARY' | 'SYSTEM';
+    actorId?: string | null;
     medicationId: string;
     name: string;
     dosage: string;

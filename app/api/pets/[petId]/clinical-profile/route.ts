@@ -7,6 +7,7 @@ import { todayInTimeZone } from '@/src/shared/business-date';
 import { petBirthDate } from '@/src/infrastructure/clinical/pet-birth-date';
 import {
   auditRepository,
+  notifyOwner,
   petHealthRepository,
   readJsonBody,
   toWriter,
@@ -34,7 +35,24 @@ export const PUT = withAuth(async (request: NextRequest, context: { params: Prom
   const authorship = await authorizePet(actor, petId, need);
 
   const useCase = new UpdatePetClinicalProfileUseCase(petHealthRepository(), auditRepository());
-  await useCase.execute(petId, toWriter(authorship), body, todayInTimeZone(), await petBirthDate(petId));
+  const saved = await useCase.execute(petId, toWriter(authorship), body, todayInTimeZone(), await petBirthDate(petId));
+  if (body.neuteredStatus !== undefined) {
+    await notifyOwner(petId, authorship, (target, publisher) =>
+      publisher.publishNeuteringChanged({
+        source: authorship.source,
+        petId,
+        userId: target.userId,
+        recipient: target.recipient,
+        veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
+        veterinaryName: target.veterinaryName,
+        neuteredStatus: saved.neuteredStatus,
+        neuteredAt: saved.neuteredAt,
+        confirmedAt: saved.neuteredConfirmedAt,
+      })
+    );
+  }
 
   const health = await new GetPetHealthUseCase(petHealthRepository()).execute(petId);
   return NextResponse.json({ petId, allergyStatus: health.allergyStatus, neutered: health.neutered }, { status: 200 });

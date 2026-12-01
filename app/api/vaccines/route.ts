@@ -8,7 +8,7 @@ import { VaccineMapper } from '@/src/application/mappers/vaccine.mapper';
 import { createVaccinePublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { loadExtras, saveExtras } from '@/src/infrastructure/database/clinical-extras';
 import { ConflictError, ServiceUnavailableError } from '@/src/infrastructure/http/api-error';
@@ -55,7 +55,7 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
   }
 
   // Si no sabemos a quién notificar, no registramos la vacuna: la notificación es parte del flujo.
-  const target = await resolveEventTarget(body.petId, authorship);
+  const target = await resolveEventTarget(body.petId, actorOf(authorship));
   if (!target) {
     throw new ServiceUnavailableError('No se pudo resolver el dueño de la mascota para notificar');
   }

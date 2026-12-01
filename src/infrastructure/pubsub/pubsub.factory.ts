@@ -6,6 +6,7 @@ import { TreatmentsPublisher } from './publishers/treatments.publisher';
 import { VaccinePublisher } from './publishers/vaccine.publisher';
 import { VisitsPublisher } from './publishers/visit.publisher';
 import { WeightRecordPublisher } from './publishers/weight-record.publisher';
+import { PetHealthPublisher } from './publishers/pet-health.publisher';
 import { ConfigService } from '@nestjs/config';
 
 // ✅ Singleton para el PubSubService
@@ -46,4 +47,8 @@ export function createVisitsPublisher(): VisitsPublisher {
 
 export function createWeightRecordPublisher(): WeightRecordPublisher {
     return new WeightRecordPublisher(getPubSubService());
+}
+
+export function createPetHealthPublisher(): PetHealthPublisher {
+    return new PetHealthPublisher(getPubSubService());
 }

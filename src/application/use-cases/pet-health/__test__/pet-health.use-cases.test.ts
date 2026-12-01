@@ -281,7 +281,7 @@ describe('datos clínicos de la mascota (casos de uso)', () => {
     it('positivo: el dueño registra la fecha de la última dosis; no hay próxima dosis', async () => {
       const result = await new RecordDewormingUseCase(repo, audit).execute(PET, owner, { kind: 'INTERNAL', product: 'Drontal', applicationDate: '2026-11-10' }, TODAY);
 
-      expect(result).toEqual({ id: store.dewormings[0].id });
+      expect(result).toMatchObject({ id: store.dewormings[0].id, kind: 'INTERNAL', product: 'Drontal', applicationDate: '2026-11-10', source: 'OWNER' });
       expect(store.dewormings[0]).toMatchObject({ source: 'OWNER', createdByUserId: 'owner-1', applicationDate: '2026-11-10' });
       expect(store.dewormings[0]).not.toHaveProperty('nextDoseDate');
     });

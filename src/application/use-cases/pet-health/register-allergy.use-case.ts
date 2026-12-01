@@ -2,6 +2,21 @@ import { PetHealthRepository } from '@/src/domain/repositories/pet-health.reposi
 import { validateNewAllergy } from '@/src/application/clinical/pet-health/allergy-rules';
 import { PetHealthAuditPort, PetHealthWriter } from './pet-health.shared';
 
+/** Lo que devuelve el alta: el id, el estado y los datos registrados. */
+export interface RegisteredAllergy {
+  id: string;
+  status: string;
+  petId: string;
+  allergen: string;
+  category: string;
+  reaction: string | null;
+  severity: string;
+  notes: string | null;
+  source: 'OWNER' | 'CLINIC';
+  recordedBy: { userId: string; veterinaryId: string | null };
+  createdAt: string;
+}
+
 // El dueño declara una alergia como SUSPECTED. Una clínica (con CLINICAL_WRITE) la registra ya CONFIRMED.
 export class RegisterAllergyUseCase {
   constructor(
@@ -9,7 +24,7 @@ export class RegisterAllergyUseCase {
     private readonly audit: PetHealthAuditPort
   ) {}
 
-  async execute(petId: string, writer: PetHealthWriter, body: Record<string, unknown>): Promise<{ id: string; status: string }> {
+  async execute(petId: string, writer: PetHealthWriter, body: Record<string, unknown>): Promise<RegisteredAllergy> {
     const input = validateNewAllergy(body);
     const status = writer.source === 'CLINIC' ? 'CONFIRMED' : 'SUSPECTED';
 
@@ -31,6 +46,14 @@ export class RegisterAllergyUseCase {
       veterinaryId: writer.veterinaryId,
     });
 
-    return { id, status };
+    return {
+      id,
+      status,
+      petId,
+      ...input,
+      source: writer.source,
+      recordedBy: { userId: writer.userId, veterinaryId: writer.veterinaryId },
+      createdAt: new Date().toISOString(),
+    };
   }
 }

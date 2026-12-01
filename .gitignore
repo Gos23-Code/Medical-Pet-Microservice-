@@ -97,3 +97,7 @@ gcp-key*.json
 # ===========================
 *.swp
 *.swo
+
+
+
+reportes-pruebas/

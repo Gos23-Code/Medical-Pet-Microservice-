@@ -63,6 +63,8 @@ export async function authenticate(
       throw new UnauthorizedError('TOKEN_INVALID', 'Token inválido');
     }
     // Cualquier otra cosa (JWKS no alcanzable, red caída) es un problema de infraestructura, no del token.
+    // Se registra el error original: sin él, en Cloud Run no se sabe si fue red, URL o una librería.
+    console.error('❌ Verificación del token falló fuera de JOSE:', error);
     throw new ServiceUnavailableError('No se pudo obtener el JWKS de verificación (JWT_JWKS_URI)');
   }
 }

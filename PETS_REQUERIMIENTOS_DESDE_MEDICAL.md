@@ -174,3 +174,15 @@ curl -X POST -H "X-Internal-Api-Key: <clave>" -H "Content-Type: application/json
 Con una clave falsa, ambos deben responder 401.
 
 Cuando estas tres cosas den lo esperado, Medical podrá crear visitas, registrar pesos y publicar eventos de dueño sin cambios de su lado.
+
+## 4 ter. Cambio pedido el 26 nov 2026: rol del acceso compartido (VIEWER)
+
+Medical ya lee el rol de `GET /internal/pets/{petId}/access/{userId}`. Para que un VIEWER pueda leer el historial y no escribir, Pets debe responder:
+
+```json
+{ "hasAccess": true, "role": "VIEWER" }
+```
+
+- `hasAccess: true` también para `VIEWER` (hoy responde `false`, por eso la app recibe 403 `PET_NOT_OWNED`).
+- `role`: `"EDITOR"` o `"VIEWER"`. Si no viene, Medical trata el acceso como EDITOR (compatibilidad).
+- Sin acceso o mascota inexistente: `{ "hasAccess": false, "role": null }`.

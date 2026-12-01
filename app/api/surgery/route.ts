@@ -6,7 +6,7 @@ import { PetSurgery } from '@/src/domain/entities/pet-surgery.entity';
 import { createSurgeryPublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { petIdOfVisit } from '@/src/infrastructure/database/pet-lookup';
 import { loadExtras, saveExtras } from '@/src/infrastructure/database/clinical-extras';
@@ -127,7 +127,7 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
     veterinaryId: authorship.veterinaryId,
   });
 
-  const target = await resolveEventTarget(body.petId, authorship);
+  const target = await resolveEventTarget(body.petId, actorOf(authorship));
   if (target) {
     try {
       await surgeryPublisher.publishSurgeryScheduled({
@@ -136,6 +136,8 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         type: body.title,
         scheduledDate: body.surgeryDate,

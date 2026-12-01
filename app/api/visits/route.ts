@@ -4,7 +4,7 @@ import { createVisitsPublisher } from '@/src/infrastructure/pubsub/pubsub.factor
 import { todayInTimeZone } from '@/src/shared/business-date';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { ConflictError } from '@/src/infrastructure/http/api-error';
 import { parseVisitClinicalFields } from '@/src/application/visits/visit-clinical-fields';
@@ -93,7 +93,7 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
   });
 
   // ✅ PUBLICAR EN PUB/SUB - Visita programada (el destinatario es el dueño, resuelto en Pets)
-  const target = await resolveEventTarget(petId, authorship);
+  const target = await resolveEventTarget(petId, actorOf(authorship));
   if (target) {
     try {
       await visitsPublisher.publishVisitScheduled({
@@ -102,6 +102,8 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         scheduledDate: data.date,
         reason: data.reason,

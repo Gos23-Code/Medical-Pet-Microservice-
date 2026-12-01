@@ -9,7 +9,7 @@ import { saveExtras } from '@/src/infrastructure/database/clinical-extras';
 import { WEIGHT_REGISTRATION_COLUMNS } from '@/src/application/clinical/clinical-specs';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { overwriteRefused } from '@/src/infrastructure/clinical/correction-handlers';
 import {
   SupabaseClinicalAuditRepository,
@@ -70,7 +70,7 @@ export const POST = withAuth(async (req: NextRequest, _context, actor) => {
     veterinaryId: authorship.veterinaryId,
   });
 
-  const target = await resolveEventTarget(body.petId, authorship);
+  const target = await resolveEventTarget(body.petId, actorOf(authorship));
   if (target) {
     try {
       await weightRecordPublisher.publishWeightRecorded({
@@ -79,6 +79,8 @@ export const POST = withAuth(async (req: NextRequest, _context, actor) => {
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         weight: body.weight,
         unit: body.unit || 'kg',
@@ -104,6 +106,8 @@ export const POST = withAuth(async (req: NextRequest, _context, actor) => {
             userId: target.userId,
             recipient: target.recipient,
             veterinaryId: target.veterinaryId,
+            actorType: target.actorType,
+            actorId: target.actorId,
             veterinaryName: target.veterinaryName,
             currentWeight: current,
             previousWeight: previous,

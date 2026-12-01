@@ -10,6 +10,6 @@ export class GetLabTestsByVisitIdUseCase{
         if(!visit_id){
             throw new Error('visit_id es requerido');
         }
-        return await this,this.labTestRepository.findByVisistId(visit_id);
+        return await this.labTestRepository.findByVisistId(visit_id);
     }
 }

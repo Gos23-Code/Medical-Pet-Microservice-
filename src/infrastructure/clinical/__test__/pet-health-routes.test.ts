@@ -40,6 +40,19 @@ jest.mock('@/src/infrastructure/database/pet-lookup', () => ({
 }));
 
 jest.mock('@/src/infrastructure/clinical/pet-birth-date', () => ({ petBirthDate: async () => null }));
+const mockPublishAllergy = jest.fn(async (..._args: unknown[]) => 'm-1');
+jest.mock('@/src/infrastructure/pubsub/pubsub.factory', () => ({
+  createPetHealthPublisher: () => ({
+    publishAllergyAdded: (...args: unknown[]) => mockPublishAllergy(...args),
+    publishAllergyConfirmed: async () => 'm-2',
+    publishNeuteringChanged: async () => 'm-3',
+    publishDewormingApplied: async () => 'm-4',
+  }),
+}));
+jest.mock('@/src/infrastructure/clinical/event-target', () => ({
+  resolveEventTarget: async () => ({ userId: 'owner-1', recipient: null, veterinaryId: 'vet-a', veterinaryName: 'Clínica A', actorType: 'VETERINARY', actorId: 'vet-a' }),
+  actorOf: (a: { source: string; veterinaryId: string | null; userId: string }) => (a.source === 'CLINIC' ? { veterinaryId: a.veterinaryId, actorType: 'VETERINARY', actorId: a.veterinaryId } : { veterinaryId: null, actorType: 'USER', actorId: a.userId }),
+}));
 
 // Repositorio en memoria para las rutas (sustituye a Supabase; el resto del código es el real).
 jest.mock('@/src/infrastructure/clinical/pet-health-http', () => {
@@ -209,5 +222,27 @@ describe('rutas de datos clínicos (HTTP)', () => {
       expect(response.status).toBe(400);
       expect(response.body).toMatchObject({ code: 'VALIDATION_ERROR' });
     });
+  });
+});
+
+describe('notificaciones de datos clínicos (HTTP)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('la clínica que registra una alergia notifica al dueño (ALLERGY_ADDED_BY_CLINIC)', async () => {
+    mockActor = CLINIC;
+    mockAuthorizePet.mockResolvedValue(clinicAuth);
+    const response = (await allergiesPost(request('http://x/api/allergies', { petId: 'pet-1', allergen: 'Pollo', severity: 'MILD' }), undefined as never)) as unknown as Response;
+    expect(response.status).toBe(201);
+    expect(mockPublishAllergy).toHaveBeenCalledWith(expect.objectContaining({ allergen: 'Pollo', userId: 'owner-1', veterinaryId: 'vet-a' }));
+  });
+
+  it('el dueño que registra su alergia también notifica (ALLERGY_ADDED_BY_OWNER)', async () => {
+    mockActor = OWNER;
+    mockAuthorizePet.mockResolvedValue(ownerAuth);
+    const response = (await allergiesPost(request('http://x/api/allergies', { petId: 'pet-1', allergen: 'Maní', severity: 'MILD' }), undefined as never)) as unknown as Response;
+    expect(response.status).toBe(201);
+    expect(mockPublishAllergy).toHaveBeenCalledWith(expect.objectContaining({ source: 'OWNER', allergen: 'Maní' }));
   });
 });

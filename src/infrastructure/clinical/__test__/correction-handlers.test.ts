@@ -17,6 +17,9 @@ jest.mock('next/server', () => ({
   },
 }));
 jest.mock('@/src/infrastructure/auth/clinical-access', () => ({ authorizePet: jest.fn() }));
+jest.mock('@/src/infrastructure/clinical/pet-health-http', () => ({ notifyOwner: jest.fn(async () => undefined) }));
+import { notifyOwner } from '@/src/infrastructure/clinical/pet-health-http';
+import { CORRECTION_EVENTS } from '@/src/infrastructure/pubsub/correction-events';
 
 const mockAuthorizePet = authorizePet as jest.MockedFunction<typeof authorizePet>;
 
@@ -94,7 +97,7 @@ describe('POST corrección (manejador HTTP)', () => {
     const response = await handler(postRequest({ reason: 'Lote mal escrito', lotNumber: 'L-9' }), ctx, clinicA);
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({ version: 1, recordId: RECORD });
+    expect(response.body).toEqual({ version: 1, recordId: RECORD, reason: 'Lote mal escrito', values: { lotNumber: 'L-9' } });
     expect(repo.versions[0]).toMatchObject({
       recordId: RECORD,
       reason: 'Lote mal escrito',
@@ -189,5 +192,21 @@ describe('PUT/PATCH antiguos', () => {
     expect(response.status).toBe(405);
     expect(response.body).toMatchObject({ code: 'USE_CORRECTION_ENDPOINT' });
     expect((response as unknown as { body: { message: string } }).body.message).toContain('/api/vaccines/{id}/corrections');
+  });
+});
+
+describe('notificación de correcciones', () => {
+  it('positivo: una corrección de la clínica notifica al dueño de la mascota', async () => {
+    mockAuthorizePet.mockResolvedValue(clinicAuth);
+    await postCorrection(config, new FakeRepo())(postRequest({ reason: 'Lote corregido', lotNumber: 'L-7' }), ctx, clinicA);
+    expect(notifyOwner).toHaveBeenCalledWith(PET, clinicAuth, expect.any(Function));
+  });
+
+  it('cada recurso corregible tiene su tema y su tipo de evento', () => {
+    for (const table of ['vaccines', 'veterinary_visits', 'treatments', 'medications', 'lab_tests', 'pet_surgeries', 'WeightRecord', 'pet_allergies', 'pet_dewormings']) {
+      const event = CORRECTION_EVENTS[table as keyof typeof CORRECTION_EVENTS];
+      expect(event.topic).toMatch(/^medical-pet-/);
+      expect(event.eventType).toMatch(/(UPDATED|CORRECTED)$/);
+    }
   });
 });

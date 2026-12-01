@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { createTreatmentsPublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { petIdOfVisit } from '@/src/infrastructure/database/pet-lookup';
 import { NotFoundError } from '@/src/infrastructure/http/api-error';
@@ -88,7 +88,7 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
     veterinaryId: authorship.veterinaryId,
   });
 
-  const target = await resolveEventTarget(petId, authorship);
+  const target = await resolveEventTarget(petId, actorOf(authorship));
   if (target) {
     try {
       await treatmentsPublisher.publishTreatmentStarted({
@@ -97,6 +97,8 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
         userId: target.userId,
         recipient: target.recipient,
         veterinaryId: target.veterinaryId,
+        actorType: target.actorType,
+        actorId: target.actorId,
         veterinaryName: target.veterinaryName,
         type: body.description,
         protocol: body.protocol || 'Standard protocol',

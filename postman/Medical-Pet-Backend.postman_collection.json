@@ -5001,7 +5001,7 @@
       ]
     },
     {
-      "name": "D9. Datos clínicos de la mascota (dueño)",
+      "name": "D9.1 Alergias (DUEÑO)",
       "item": [
         {
           "name": "Declarar alergia (dueño, queda SUSPECTED)",
@@ -5052,7 +5052,8 @@
                 "exec": [
                   "pm.test('status 201', function () { pm.response.to.have.status(201); });",
                   "pm.test('queda SUSPECTED y con origen OWNER', function () { const j = pm.response.json(); pm.expect(j.status).to.eql('SUSPECTED'); });",
-                  "pm.collectionVariables.set('ownerAllergyId', pm.response.json().id);"
+                  "pm.collectionVariables.set('ownerAllergyId', pm.response.json().id);",
+                  "pm.test('devuelve los datos enviados', function () { const j = pm.response.json(); pm.expect(j.allergen).to.eql('Penicilina'); pm.expect(j.severity).to.eql('SEVERE'); pm.expect(j.petId).to.be.a('string'); });"
                 ]
               }
             }
@@ -5461,6 +5462,66 @@
           ]
         },
         {
+          "name": "Anular dosis registrada por error (dueño)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/dewormings/{{ownerDewormingId}}/corrections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dewormings",
+                "{{ownerDewormingId}}",
+                "corrections"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Se registró por error\",\n  \"status\": \"ENTERED_IN_ERROR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOwner}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "D9.2 Esterilización (DUEÑO)",
+      "item": [
+        {
           "name": "Esterilización declarada por el dueño",
           "request": {
             "method": "PUT",
@@ -5627,7 +5688,12 @@
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "D9.3 Desparasitación (DUEÑO)",
+      "item": [
         {
           "name": "Registrar última desparasitación interna (dueño)",
           "request": {
@@ -5677,7 +5743,8 @@
                 "exec": [
                   "pm.test('status 201', function () { pm.response.to.have.status(201); });",
                   "pm.test('devuelve el id del registro', function () { pm.expect(pm.response.json().id).to.be.a('string'); });",
-                  "pm.collectionVariables.set('ownerDewormingId', pm.response.json().id);"
+                  "pm.collectionVariables.set('ownerDewormingId', pm.response.json().id);",
+                  "pm.test('devuelve los datos enviados', function () { const j = pm.response.json(); pm.expect(j.product).to.eql('Drontal'); pm.expect(j.kind).to.eql('INTERNAL'); });"
                 ]
               }
             }
@@ -5776,62 +5843,12 @@
               }
             }
           ]
-        },
-        {
-          "name": "Anular dosis registrada por error (dueño)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/dewormings/{{ownerDewormingId}}/corrections",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "dewormings",
-                "{{ownerDewormingId}}",
-                "corrections"
-              ],
-              "query": []
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reason\": \"Se registró por error\",\n  \"status\": \"ENTERED_IN_ERROR\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{tokenOwner}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', function () { pm.response.to.have.status(201); });"
-                ]
-              }
-            }
-          ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "D9.4 Resumen clínico (DUEÑO)",
+      "item": [
         {
           "name": "Resumen clínico con datos de salud (dueño)",
           "request": {
@@ -5877,7 +5894,7 @@
       ]
     },
     {
-      "name": "V10. Datos clínicos de la mascota (clínica)",
+      "name": "V10.1 Alergias (CLÍNICA)",
       "item": [
         {
           "name": "Confirmar alergia declarada por el dueño (clínica)",
@@ -6040,7 +6057,8 @@
                 "exec": [
                   "pm.test('status 201', function () { pm.response.to.have.status(201); });",
                   "pm.test('queda CONFIRMED', function () { pm.expect(pm.response.json().status).to.eql('CONFIRMED'); });",
-                  "pm.collectionVariables.set('clinicAllergyId', pm.response.json().id);"
+                  "pm.collectionVariables.set('clinicAllergyId', pm.response.json().id);",
+                  "pm.test('devuelve los datos enviados', function () { const j = pm.response.json(); pm.expect(j.allergen).to.eql('Pollo'); pm.expect(j.status).to.eql('CONFIRMED'); });"
                 ]
               }
             }
@@ -6239,6 +6257,67 @@
           ]
         },
         {
+          "name": "Agregar medicación que coincide con una alergia (aviso, clínica)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/treatments/{{treatmentId}}/add-medication",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "treatments",
+                "{{treatmentId}}",
+                "add-medication"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Penicilina G procaína\",\n  \"dosage\": \"1 ml\",\n  \"frequency\": \"cada 24 h\",\n  \"duration\": \"5 días\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenClinic}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('avisa de la alergia a penicilina', function () { const w = pm.response.json().allergyWarnings; pm.expect(w).to.be.an('array'); pm.expect(w.length).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "V10.2 Esterilización (CLÍNICA)",
+      "item": [
+        {
           "name": "Esterilización confirmada por la clínica",
           "request": {
             "method": "PUT",
@@ -6293,7 +6372,12 @@
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "V10.3 Desparasitación (CLÍNICA)",
+      "item": [
         {
           "name": "Registrar última desparasitación externa (clínica)",
           "request": {
@@ -6342,7 +6426,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('devuelve el id del registro', function () { pm.expect(pm.response.json().id).to.be.a('string'); });"
+                  "pm.test('devuelve el id del registro', function () { pm.expect(pm.response.json().id).to.be.a('string'); });",
+                  "pm.test('devuelve los datos enviados', function () { const j = pm.response.json(); pm.expect(j.product).to.eql('Frontline'); pm.expect(j.kind).to.eql('EXTERNAL'); });"
                 ]
               }
             }
@@ -6387,7 +6472,12 @@
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "V10.4 Resumen clínico (CLÍNICA)",
+      "item": [
         {
           "name": "Resumen clínico (clínica, recepción)",
           "request": {
@@ -6425,62 +6515,6 @@
                 "exec": [
                   "pm.test('status 200', function () { pm.response.to.have.status(200); });",
                   "pm.test('trae prevención', function () { pm.expect(pm.response.json().data.prevention).to.be.an('object'); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Agregar medicación que coincide con una alergia (aviso, clínica)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/treatments/{{treatmentId}}/add-medication",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "treatments",
-                "{{treatmentId}}",
-                "add-medication"
-              ],
-              "query": []
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Penicilina G procaína\",\n  \"dosage\": \"1 ml\",\n  \"frequency\": \"cada 24 h\",\n  \"duration\": \"5 días\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{tokenClinic}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', function () { pm.response.to.have.status(201); });",
-                  "pm.test('avisa de la alergia a penicilina', function () { const w = pm.response.json().allergyWarnings; pm.expect(w).to.be.an('array'); pm.expect(w.length).to.be.above(0); });"
                 ]
               }
             }

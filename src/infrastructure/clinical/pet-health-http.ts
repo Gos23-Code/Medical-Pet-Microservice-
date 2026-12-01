@@ -5,6 +5,10 @@ import { SupabasePetHealthRepository } from '@/src/infrastructure/database/repos
 import { SupabaseClinicalCorrectionRepository } from '@/src/infrastructure/database/repositories/supabase-clinical-correction.repository';
 import { PetHealthWriter } from '@/src/application/use-cases/pet-health/pet-health.shared';
 import { Authorship } from '@/src/infrastructure/auth/clinical-access';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { createPetHealthPublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
+import { PetHealthPublisher } from '@/src/infrastructure/pubsub/publishers/pet-health.publisher';
+import { EventTarget } from '@/src/infrastructure/clinical/event-target';
 
 // Piezas HTTP compartidas por las rutas de datos clínicos de la mascota.
 
@@ -37,6 +41,24 @@ export function toWriter(authorship: Authorship): PetHealthWriter {
     employeeId: authorship.employeeId,
     userId: authorship.userId,
   };
+}
+
+/**
+ * Publica un evento de datos clínicos al dueño. Solo para escrituras de la clínica.
+ * Si Pets no responde o Pub/Sub falla, se registra el error y la respuesta HTTP sigue siendo exitosa.
+ */
+export async function notifyOwner(
+  petId: string,
+  authorship: Authorship,
+  send: (target: EventTarget, publisher: PetHealthPublisher) => Promise<unknown>
+): Promise<void> {
+  try {
+    const target = await resolveEventTarget(petId, actorOf(authorship));
+    if (!target) return;
+    await send(target, createPetHealthPublisher());
+  } catch (error) {
+    console.error('❌ Error publicando evento de datos clínicos en Pub/Sub:', error);
+  }
 }
 
 export function requireQueryParam(request: NextRequest, name: string): string {

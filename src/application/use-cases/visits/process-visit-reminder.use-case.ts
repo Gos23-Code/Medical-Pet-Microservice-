@@ -129,6 +129,8 @@ private async sendVisitDueReminder(visit: VeterinaryVisit, userId: string): Prom
   
   // ✅ Usar publishVisitDueReminder
   await this.visitsPublisher.publishVisitDueReminder({
+    actorType: 'SYSTEM' as const,
+    actorId: null,
     visitId: visit.id,
     petId: visit.petId,
     userId: userId,
@@ -148,6 +150,8 @@ private async sendVisitOverdueReminder(visit: VeterinaryVisit, userId: string): 
   
   // ✅ Usar publishVisitOverdueReminder
   await this.visitsPublisher.publishVisitOverdueReminder({
+    actorType: 'SYSTEM' as const,
+    actorId: null,
     visitId: visit.id,
     petId: visit.petId,
     userId: userId,

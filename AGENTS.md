@@ -17,7 +17,7 @@ Esta guía es la fuente de verdad para trabajar en el repo (humanos y agentes). 
 | Mensajería | Google Cloud Pub/Sub (`@google-cloud/pubsub`) |
 | DI/decoradores | `@nestjs/common` + `@nestjs/config` usados de forma puntual (clases `@Injectable()` instanciadas a mano con factories, **no** hay una app Nest real corriendo) |
 | Auth | JWT RS256 validado con `jose` contra el JWKS del User service (`src/infrastructure/auth/`) |
-| Testing | Jest 30 + ts-jest, 75 suites / 698 tests (`npm test`). `npx tsc --noEmit` sin errores |
+| Testing | Jest 30 + ts-jest, 78 suites / 720 tests (`npm test`). `npx tsc --noEmit` sin errores |
 | Contenedor | Docker multi-stage (`node:22-alpine`), salida `standalone` de Next.js |
 | Despliegue objetivo | Google Cloud Run |
 
@@ -206,8 +206,12 @@ Cambios de comportamiento de esta versión (rompen clientes antiguos):
 - **Excepción:** `PATCH /api/surgery/[id]` cambia el **estado** del ciclo de vida (SCHEDULED → IN_PROGRESS → COMPLETED…) y no es una corrección.
 - **Mismo lado al corregir y borrar:** el dueño y sus editores corrigen solo actos sin clínica; la clínica solo los de su clínica emisora (`assertCanCorrect` y `assertSameAuthorSide`, `src/application/clinical/act-integrity.ts`).
 - **Datos clínicos de la mascota** (`DATOS_MASCOTA_CLINICA.md`): alergias, esterilización y desparasitación se guardan en Medical. El dueño declara (alergia SUSPECTED); la clínica confirma o registra (CONFIRMED). Lo que se corrige va por versiones con motivo. El resumen clínico trae `allergies`, `allergyStatus`, `neutered` y `prevention` (antes `allergies: null`). `POST /api/surgery` devuelve `suggestion` si el título indica esterilización; no cambia el estado solo. La fecha de nacimiento sale de Pets (`birthDate` en `/internal/pets/batch`, confirmado por Pets en nov 2026; `src/infrastructure/clinical/pet-birth-date.ts`) y solo sirve para rechazar una esterilización anterior al nacimiento. Si Pets no la envía, no se valida. La desparasitación no tiene próxima dosis ni recordatorios: el cron de desparasitación no tiene de qué avisar hasta que exista una fecha de próxima dosis. Pendiente: eventos Pub/Sub.
+- **Quién actuó (`metadata.actorType` / `actorId`):** todo evento lleva en la metadata la versión `1.1`, `actorType` (`USER`, `VETERINARY` o `SYSTEM`) y `actorId` (`sub` del token si es USER, `vet_id` si es VETERINARY, null si es SYSTEM). Sale de `actorOf(authorship)` (`src/infrastructure/clinical/event-target.ts`); los crons de recordatorios usan `SYSTEM`. Ver `ACTOR_TYPE_EN_EVENTOS.md`.
+- **Notificaciones por quién actúa:** todo evento lleva `payload.source` (`CLINIC` u `OWNER`), que sale de `eventContextPayload`. Cada corrección (`POST .../corrections`) publica al dueño, con tema y tipo por recurso (`src/infrastructure/pubsub/correction-events.ts`). Las altas de alergia, esterilización y desparasitación notifican al dueño tanto si las hace la clínica como si las hace el dueño.
 - **Lecturas con correcciones:** las lecturas de vacunas, visitas, tratamientos, medicación, laboratorio, cirugías y peso agregan `correctedValues` (valores corregidos por clave, de la última versión) y `correctionCount`. La fila original no cambia; el cliente usa `correctedValues` cuando la clave existe (`src/application/clinical/corrected-values.ts`, `src/infrastructure/clinical/act-versions.ts`).
+- **Mascotas compartidas por rol:** Pets responde `{ hasAccess, role }` en `/internal/pets/{id}/access/{userId}`. `VIEWER` solo lee (escribir da 403 `VIEWER_READ_ONLY`); `EDITOR` o rol ausente escribe como antes. Cliente: `getPetShareAccess` en `pets.client.ts`.
 - **Aviso de alergia al agregar medicación:** `POST /api/treatments/[id]/add-medication` devuelve `allergyWarnings` (alergias vigentes cuyo nombre coincide con la medicación). Es coincidencia por texto, no por clase de fármaco. Si no se pudo consultar, `allergyWarnings` es `null`. No bloquea.
+- `GET /api/lab?visit_id=` de una visita sin exámenes responde 200 con `[]` (antes 500).
 - `PATCH /api/lab?visit_id=` ya no existe (405). Antes actualizaba todos los exámenes de la visita y fallaba con 2 o más.
 - `GET /api/weight?petId=&latest=true`: 404 si no hay pesos. Antes respondía 500 (el primer `POST /api/weight` también fallaba por esto).
 - Cirugías: `status` y `outcome` van en **MAYÚSCULAS** (`COMPLETED`, `SUCCESSFUL`). Las transiciones están en `CIRUGIAS_ESTADOS_Y_OUTCOME.md`. La validación de `outcome` al escribir sigue pendiente (ver §10).
@@ -251,6 +255,9 @@ Respuestas: las rutas tocadas devuelven los errores de autorización con el form
 | `medical-pet-vaccine` | `vaccine` | `VACCINE_APPLIED`, `VACCINE_DUE_REMINDER`, `VACCINE_OVERDUE_REMINDER`, `VACCINE_UPDATED` |
 | `medical-pet-visits` | `visits` | `VISIT_SCHEDULED`, `VISIT_COMPLETED`, `VISIT_DUE_REMINDER`, `VISIT_OVERDUE_REMINDER` |
 | `medical-pet-weight-record` | `weight` | `WEIGHT_RECORDED`, `WEIGHT_ALERT`, `WEIGHT_UPDATED` |
+| `medical-pet-allergies` | `allergies` | `ALLERGY_ADDED_BY_CLINIC`, `ALLERGY_ADDED_BY_OWNER`, `ALLERGY_CONFIRMED` |
+| `medical-pet-clinical-profile` | `clinical-profile` | `NEUTERING_CONFIRMED`, `NEUTERING_UPDATED_BY_OWNER` |
+| `medical-pet-dewormings` | `dewormings` | `DEWORMING_APPLIED_BY_CLINIC`, `DEWORMING_APPLIED_BY_OWNER` |
 
 El shape exacto de cada payload está tipado en `src/infrastructure/pubsub/interfaces/pubsub.interface.ts` (`PubSubEventMap`). Todo evento nuevo se agrega ahí primero (union `PubSubEvent` + interfaz de datos + entrada en el map), luego en el publisher correspondiente.
 

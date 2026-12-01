@@ -1,6 +1,6 @@
 import { ForbiddenError } from '@/src/infrastructure/http/api-error';
 import { ClinicPermission, getPetAccess } from '@/src/infrastructure/clients/veterinary.client';
-import { isPetEditor, isPetOwner } from '@/src/infrastructure/clients/pets.client';
+import { getPetShareAccess, isPetOwner } from '@/src/infrastructure/clients/pets.client';
 import { Actor } from './actor';
 
 // MED-03 (MEDICAL_SERVICE_CHANGES.md): un mismo endpoint atiende a dos tipos de actor.
@@ -35,6 +35,9 @@ const CLINIC_PERMISSION: Record<Exclude<ClinicalNeed, 'WEIGHT_WRITE'>, ClinicPer
   DOCUMENT_READ: 'CLINICAL_READ',
   DOCUMENT_WRITE: 'DOCUMENT_UPLOAD',
 };
+
+/** Necesidades que un VIEWER compartido puede usar: solo leer. */
+const READ_NEEDS: ClinicalNeed[] = ['CLINICAL_READ', 'CLINICAL_READ_BASIC', 'DOCUMENT_READ'];
 
 const OWNER_CAN: Record<ClinicalNeed, boolean> = {
   CLINICAL_READ: true,
@@ -84,9 +87,15 @@ export async function authorizePet(actor: Actor, petId: string, need: ClinicalNe
   // Lado del dueño: el dueño de la mascota o una persona con permiso de editor de Pets.
   // Ambos pueden modificar actos del lado del dueño; nunca los de una clínica (act-integrity).
   const owner = await isPetOwner(petId, actor.userId);
-  const editor = owner ? false : await isPetEditor(petId, actor.userId);
-  if (!owner && !editor) {
-    throw new ForbiddenError('PET_NOT_OWNED', 'La mascota no es tuya ni te fue compartida');
+  if (!owner) {
+    const access = await getPetShareAccess(petId, actor.userId);
+    if (!access.hasAccess) {
+      throw new ForbiddenError('PET_NOT_OWNED', 'La mascota no es tuya ni te fue compartida');
+    }
+    // VIEWER: solo lectura. EDITOR (o sin rol informado): lectura y escritura del lado del dueño.
+    if (access.role === 'VIEWER' && !READ_NEEDS.includes(need)) {
+      throw new ForbiddenError('VIEWER_READ_ONLY', 'Tienes acceso de solo lectura a esta mascota');
+    }
   }
 
   return { source: 'OWNER', veterinaryId: null, employeeId: null, userId: actor.userId };

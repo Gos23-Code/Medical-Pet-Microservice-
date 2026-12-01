@@ -39,16 +39,27 @@ export async function isPetOwner(petId: string, userId: string): Promise<boolean
   return result.isOwner === true;
 }
 
-const editorCache = new TtlCache<boolean>();
+export type PetRole = 'OWNER' | 'EDITOR' | 'VIEWER';
+export interface PetAccess {
+  hasAccess: boolean;
+  /** Rol compartido. null si Pets no lo envía. */
+  role: PetRole | null;
+}
+
+const accessCache = new TtlCache<PetAccess>();
+
+function normalizeRole(value: unknown): PetRole | null {
+  return value === 'OWNER' || value === 'EDITOR' || value === 'VIEWER' ? value : null;
+}
 
 /**
  * GET /internal/pets/{petId}/access/{userId} → { hasAccess }.
  * Editor = persona a la que el dueño compartió la mascota con permiso de editor.
  * Pendiente de confirmar en Pets (ver PETS_REQUERIMIENTOS_DESDE_MEDICAL.md).
  */
-export async function isPetEditor(petId: string, userId: string): Promise<boolean> {
+export async function getPetShareAccess(petId: string, userId: string): Promise<PetAccess> {
   const key = `${petId}|${userId}`;
-  const cached = editorCache.get(key);
+  const cached = accessCache.get(key);
   if (cached !== undefined) return cached;
 
   const baseUrl = requireServiceUrl('PETS_SERVICE_URL');
@@ -63,16 +74,23 @@ export async function isPetEditor(petId: string, userId: string): Promise<boolea
   }).catch(() => null);
 
   if (response?.status === 404) {
-    editorCache.set(key, false);
-    return false;
+    const none: PetAccess = { hasAccess: false, role: null };
+    accessCache.set(key, none);
+    return none;
   }
   if (!response || !response.ok) {
     throw new ServiceUnavailableError('Servicio interno respondió con error al consultar editores');
   }
 
-  const result = (await response.json()) as { hasAccess: boolean };
-  editorCache.set(key, result.hasAccess === true);
-  return result.hasAccess === true;
+  const result = (await response.json()) as { hasAccess?: boolean; role?: unknown };
+  const access: PetAccess = { hasAccess: result.hasAccess === true, role: normalizeRole(result.role) };
+  accessCache.set(key, access);
+  return access;
+}
+
+/** true si el usuario tiene algún permiso compartido (EDITOR o VIEWER). */
+export async function isPetEditor(petId: string, userId: string): Promise<boolean> {
+  return (await getPetShareAccess(petId, userId)).hasAccess;
 }
 
 /** POST /internal/pets/batch { ids } → datos de mascota (nombre, dueño, claimStatus). */
@@ -121,6 +139,6 @@ export async function getPets(petIds: string[]): Promise<Map<string, PetSummary>
 /** Limpia cachés; lo usan las pruebas. */
 export function clearPetsCache(): void {
   ownerCache.clear();
-  editorCache.clear();
+  accessCache.clear();
   petCache.clear();
 }

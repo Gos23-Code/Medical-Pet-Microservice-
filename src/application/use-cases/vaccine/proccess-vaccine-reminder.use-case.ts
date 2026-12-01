@@ -149,6 +149,8 @@ export class ProcessVaccineRemindersUseCase {
     }
     
     await this.vaccinePublisher.publishVaccineDueReminder({
+      actorType: 'SYSTEM' as const,
+      actorId: null,
       petId: vaccine.petId,
       userId: userId,  // ✅ userId solo para notificación
       vaccineName: vaccine.nameValue,
@@ -174,6 +176,8 @@ export class ProcessVaccineRemindersUseCase {
     }
     
     await this.vaccinePublisher.publishVaccineDueReminder({
+      actorType: 'SYSTEM' as const,
+      actorId: null,
       petId: vaccine.petId,
       userId: userId,  // ✅ userId solo para notificación
       vaccineName: vaccine.nameValue,

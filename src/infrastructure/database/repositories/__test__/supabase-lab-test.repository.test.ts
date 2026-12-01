@@ -194,9 +194,8 @@ describe('SupabaseLabTestRepository', () => {
         error: null
       });
 
-      await expect(repository.findByVisistId('vis-456')).rejects.toThrow(
-        'No se encontró lab test con visit_id: vis-456'
-      );
+      const result = await repository.findByVisistId('vis-456');
+      expect(result).toEqual([]);
     });
 
     it('should throw error on database error', async () => {

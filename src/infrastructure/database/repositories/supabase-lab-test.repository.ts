@@ -64,8 +64,8 @@ export class SupabaseLabTestRepository implements LabTestRepository {
     if(error){
       throw new Error(`Error en lab tests: ${error.message}`);
     }
-    if(!data|| data.length===0){
-      throw new Error(`No se encontró lab test con visit_id: ${visit_id}`);
+    if (!data || data.length === 0) {
+      return [];
     }
     return data.map((item: SupabaseLabTest)=>({
       id: item.id,

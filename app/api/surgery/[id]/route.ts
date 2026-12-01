@@ -8,7 +8,7 @@ import { DeleteSurgeryUseCase } from '@/src/application/use-cases/surgery/delete
 import { createSurgeryPublisher } from '@/src/infrastructure/pubsub/pubsub.factory';
 import { withAuth } from '@/src/infrastructure/auth/with-auth';
 import { authorizePet } from '@/src/infrastructure/auth/clinical-access';
-import { resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
+import { actorOf, resolveEventTarget } from '@/src/infrastructure/clinical/event-target';
 import { SupabaseClinicalAuditRepository, buildChanges } from '@/src/infrastructure/database/repositories/supabase-clinical-audit.repository';
 import { createClient } from '@/src/infrastructure/database/supabase/client';
 import { petIdOfSurgery } from '@/src/infrastructure/database/pet-lookup';
@@ -92,7 +92,7 @@ export const PATCH = withAuth(async (request: NextRequest, context: RouteContext
   });
 
   if (body.status === 'completed') {
-    const target = await resolveEventTarget(petId, authorship);
+    const target = await resolveEventTarget(petId, actorOf(authorship));
     if (target) {
       try {
         await surgeryPublisher.publishSurgeryCompleted({
@@ -101,6 +101,8 @@ export const PATCH = withAuth(async (request: NextRequest, context: RouteContext
           userId: target.userId,
           recipient: target.recipient,
           veterinaryId: target.veterinaryId,
+          actorType: target.actorType,
+          actorId: target.actorId,
           veterinaryName: target.veterinaryName,
           outcome: body.outcome || 'completed successfully',
           notes: currentSurgery.description || '',

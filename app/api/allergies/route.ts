@@ -6,6 +6,7 @@ import { RegisterAllergyUseCase } from '@/src/application/use-cases/pet-health/r
 import { todayInTimeZone } from '@/src/shared/business-date';
 import {
   auditRepository,
+  notifyOwner,
   petHealthRepository,
   readJsonBody,
   requireQueryParam,
@@ -32,6 +33,25 @@ export const POST = withAuth(async (request: NextRequest, _context, actor) => {
   const authorship = await authorizePet(actor, petId, 'CLINICAL_WRITE');
   const useCase = new RegisterAllergyUseCase(petHealthRepository(), auditRepository());
   const result = await useCase.execute(petId, toWriter(authorship), body);
+
+  await notifyOwner(petId, authorship, (target, publisher) =>
+    publisher.publishAllergyAdded({
+        source: authorship.source,
+      allergyId: result.id,
+      petId,
+      userId: target.userId,
+      recipient: target.recipient,
+      veterinaryId: target.veterinaryId,
+      actorType: target.actorType,
+      actorId: target.actorId,
+      veterinaryName: target.veterinaryName,
+      allergen: String(body.allergen),
+      category: String(body.category ?? 'OTHER'),
+      severity: String(body.severity),
+      reaction: typeof body.reaction === 'string' ? body.reaction : null,
+      recordedAt: new Date().toISOString(),
+    })
+  );
 
   return NextResponse.json(result, { status: 201 });
 });
